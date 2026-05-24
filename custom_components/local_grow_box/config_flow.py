@@ -19,6 +19,9 @@ from .const import (
     CONF_CAMERA_ENTITY,
     CONF_TEMP_SENSOR,
     CONF_HUMIDITY_SENSOR,
+    CONF_ENERGY_SENSOR,
+    CONF_POWER_SENSOR,
+    CONF_ELECTRIC_PRICE,
     CONF_MOISTURE_SENSOR,
     CONF_HUMIDIFIER_ENTITY,
     CONF_TARGET_TEMP,
@@ -31,6 +34,9 @@ from .const import (
     CONF_TARGET_MOISTURE,
     CONF_LIGHT_START_HOUR,
     CONF_PHASE_START_DATE,
+    CONF_TANK_LEVEL_SENSOR,
+    CONF_HEATER_ENTITY,
+    CONF_HEATER_HYSTERESIS,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -57,6 +63,12 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_HUMIDITY_SENSOR): selector.EntitySelector(
                         selector.EntitySelectorConfig(domain="sensor")
                     ),
+                    vol.Optional(CONF_ENERGY_SENSOR): selector.EntitySelector(
+                        selector.EntitySelectorConfig(domain="sensor", device_class="energy")
+                    ),
+                    vol.Optional(CONF_POWER_SENSOR): selector.EntitySelector(
+                        selector.EntitySelectorConfig(domain="sensor", device_class="power")
+                    ),
                     
                     # Controls
                     vol.Optional(CONF_LIGHT_ENTITY): selector.EntitySelector(
@@ -68,12 +80,18 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     vol.Optional(CONF_HUMIDIFIER_ENTITY): selector.EntitySelector(
                         selector.EntitySelectorConfig(domain=["switch", "input_boolean", "humidifier"])
                     ),
+                    vol.Optional(CONF_HEATER_ENTITY): selector.EntitySelector(
+                        selector.EntitySelectorConfig(domain=["switch", "input_boolean"])
+                    ),
                     
                     # Water
                     vol.Optional(CONF_PUMP_ENTITY): selector.EntitySelector(
                         selector.EntitySelectorConfig(domain=["switch", "input_boolean"])
                     ),
                     vol.Optional(CONF_MOISTURE_SENSOR): selector.EntitySelector(
+                        selector.EntitySelectorConfig(domain="sensor")
+                    ),
+                    vol.Optional(CONF_TANK_LEVEL_SENSOR): selector.EntitySelector(
                         selector.EntitySelectorConfig(domain="sensor")
                     ),
                     
@@ -127,6 +145,15 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(CONF_HUMIDITY_SENSOR, description={"suggested_value": get_val(CONF_HUMIDITY_SENSOR)}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor")
             ),
+            vol.Optional(CONF_ENERGY_SENSOR, description={"suggested_value": get_val(CONF_ENERGY_SENSOR)}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="energy", multiple=True)
+            ),
+            vol.Optional(CONF_POWER_SENSOR, description={"suggested_value": get_val(CONF_POWER_SENSOR)}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor", device_class="power", multiple=True)
+            ),
+            vol.Optional(CONF_ELECTRIC_PRICE, default=get_val(CONF_ELECTRIC_PRICE) or 0.35): selector.NumberSelector(
+                selector.NumberSelectorConfig(min=0, max=2, step="any", mode="box", unit_of_measurement="€/kWh")
+            ),
             vol.Optional(CONF_LIGHT_ENTITY, description={"suggested_value": get_val(CONF_LIGHT_ENTITY)}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["switch", "light", "input_boolean"])
             ),
@@ -136,10 +163,16 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(CONF_HUMIDIFIER_ENTITY, description={"suggested_value": get_val(CONF_HUMIDIFIER_ENTITY)}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["switch", "input_boolean", "humidifier"])
             ),
+            vol.Optional(CONF_HEATER_ENTITY, description={"suggested_value": get_val(CONF_HEATER_ENTITY)}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=["switch", "input_boolean"])
+            ),
             vol.Optional(CONF_PUMP_ENTITY, description={"suggested_value": get_val(CONF_PUMP_ENTITY)}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain=["switch", "input_boolean"])
             ),
             vol.Optional(CONF_MOISTURE_SENSOR, description={"suggested_value": get_val(CONF_MOISTURE_SENSOR)}): selector.EntitySelector(
+                selector.EntitySelectorConfig(domain="sensor")
+            ),
+            vol.Optional(CONF_TANK_LEVEL_SENSOR, description={"suggested_value": get_val(CONF_TANK_LEVEL_SENSOR)}): selector.EntitySelector(
                 selector.EntitySelectorConfig(domain="sensor")
             ),
             vol.Optional(CONF_CAMERA_ENTITY, description={"suggested_value": get_val(CONF_CAMERA_ENTITY)}): selector.EntitySelector(
@@ -152,6 +185,7 @@ class OptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(CONF_TEMP_HYSTERESIS, description={"suggested_value": get_val(CONF_TEMP_HYSTERESIS)}): vol.Coerce(float),
             vol.Optional(CONF_FAN_HYSTERESIS, description={"suggested_value": get_val(CONF_FAN_HYSTERESIS)}): vol.Coerce(float),
             vol.Optional(CONF_MAX_HUMIDITY, description={"suggested_value": get_val(CONF_MAX_HUMIDITY)}): vol.Coerce(float),
+            vol.Optional(CONF_HEATER_HYSTERESIS, description={"suggested_value": get_val(CONF_HEATER_HYSTERESIS)}): vol.Coerce(float),
             vol.Optional(CONF_TARGET_MOISTURE, description={"suggested_value": get_val(CONF_TARGET_MOISTURE)}): vol.Coerce(float),
             vol.Optional(CONF_PUMP_DURATION, description={"suggested_value": get_val(CONF_PUMP_DURATION)}): vol.Coerce(int),
             vol.Optional(CONF_LIGHT_START_HOUR, description={"suggested_value": get_val(CONF_LIGHT_START_HOUR)}): vol.All(vol.Coerce(int), vol.Range(min=0, max=23)),
