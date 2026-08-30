@@ -122,7 +122,12 @@ class LocalGrowBoxPanel extends HTMLElement {
                 }
 
                 const findEntity = (uniqueIdSuffix) => {
-                    const ent = deviceEntities.find(e => e.unique_id.endsWith(uniqueIdSuffix));
+                    // Exakter Treffer zuerst: '_phase' passt per endsWith auch auf
+                    // '<entry_id>_days_in_phase'. Welche der beiden zuerst in der
+                    // Entity-Registry steht, ist Zufall - traf es den Sensor, war
+                    // currentPhase eine Zahl, vpdTarget blieb null und das Panel starb.
+                    const exact = entry && deviceEntities.find(e => e.unique_id === entry.entry_id + uniqueIdSuffix);
+                    const ent = exact || deviceEntities.find(e => e.unique_id.endsWith(uniqueIdSuffix));
                     return ent ? ent.entity_id : null;
                 };
 
@@ -1079,6 +1084,8 @@ class LocalGrowBoxPanel extends HTMLElement {
             else if (currentPhase === 'flowering') vpdTarget = { min: 1.2, max: 1.6 };
             else if (currentPhase === 'drying') vpdTarget = { min: 0.8, max: 1.0 };
             else if (currentPhase === 'curing') vpdTarget = { min: 0.5, max: 0.7 };
+            // Unbekannte Phase darf das Panel nicht mehr abschiessen (siehe Zeile ~1140)
+            if (!vpdTarget) vpdTarget = { min: 0.8, max: 1.2 };
 
             // Phase Options HTML
             const phaseOptions = PHASES.map(p =>
