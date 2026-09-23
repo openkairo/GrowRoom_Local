@@ -20,6 +20,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components import panel_custom, websocket_api
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import device_registry as dr
 
 from .const import (
     DOMAIN, CONF_LIGHT_ENTITY, CONF_FAN_ENTITY, CONF_TEMP_SENSOR, CONF_HUMIDITY_SENSOR,
@@ -560,7 +561,17 @@ class GrowBoxManager:
              
         # Gather all current data
         # Use the name the user gave this Grow Box integration instance
-        name = self.entry.title if self.entry and self.entry.title else f"Grow Box {room_index}"
+        # Prefer the device name the user assigned in Home Assistant (device registry),
+        # fall back to the config entry title, then to a generic slot name.
+        name = None
+        if self.entry:
+            device = dr.async_get(self.hass).async_get_device(identifiers={(DOMAIN, self.entry.entry_id)})
+            if device:
+                name = device.name_by_user or device.name
+            if not name:
+                name = self.entry.title
+        if not name:
+            name = f"Grow Box {room_index}"
         if len(name) > 13:
             name = name[:10] + "..."
 
